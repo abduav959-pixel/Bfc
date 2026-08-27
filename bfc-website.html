@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BFC — Lobster · Caviar · Tuna</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B1215;
+    --ink-2:#101a1e;
+    --cream:#F2EDE4;
+    --cream-dim:#B9C2BE;
+    --gold:#E3B23C;
+    --gold-dim:#8a723a;
+    --red:#B91C1C;
+    --red-deep:#7a1010;
+    --hair:rgba(242,237,228,0.12);
+    --radius:2px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--ink);
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--red); color:var(--cream);}
+
+  a{color:inherit; text-decoration:none;}
+
+  .display{
+    font-family:'Fraunces', serif;
+    font-optical-sizing:auto;
+  }
+  .mono{
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.28em;
+    text-transform:uppercase;
+    color:var(--gold);
+  }
+
+  .wrap{
+    max-width:1180px;
+    margin:0 auto;
+    padding:0 32px;
+  }
+
+  /* ---------- NAV ---------- */
+  header{
+    position:fixed; top:0; left:0; right:0;
+    z-index:50;
+    background:linear-gradient(to bottom, rgba(11,18,21,0.92), rgba(11,18,21,0));
+    padding:22px 0 40px;
+    transition:padding 0.3s ease, background 0.3s ease;
+  }
+  header.scrolled{
+    padding:14px 0;
+    background:rgba(11,18,21,0.96);
+    border-bottom:1px solid var(--hair);
+  }
+  nav.wrap{
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .brand{
+    display:flex; align-items:center; gap:12px;
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:20px;
+    letter-spacing:0.02em;
+  }
+  .brand svg{width:38px; height:38px; flex-shrink:0;}
+  .nav-links{
+    display:flex; gap:36px;
+    font-size:13px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+  }
+  .nav-links a{
+    color:var(--cream-dim);
+    position:relative;
+    padding-bottom:4px;
+    transition:color 0.25s ease;
+  }
+  .nav-links a:hover{color:var(--gold);}
+  .nav-links a::after{
+    content:'';
+    position:absolute; left:0; bottom:0;
+    width:0; height:1px; background:var(--gold);
+    transition:width 0.25s ease;
+  }
+  .nav-links a:hover::after{width:100%;}
+  .nav-call{
+    display:flex; align-items:center; gap:8px;
+    border:1px solid var(--gold-dim);
+    padding:9px 18px;
+    font-size:13px;
+    letter-spacing:0.03em;
+    color:var(--gold);
+    border-radius:var(--radius);
+    transition:background 0.25s ease, color 0.25s ease;
+  }
+  .nav-call:hover{background:var(--gold); color:var(--ink);}
+  .menu-toggle{display:none;}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    min-height:100svh;
+    display:flex; flex-direction:column; justify-content:center;
+    position:relative;
+    padding-top:120px;
+    background:
+      radial-gradient(ellipse 900px 500px at 82% 15%, rgba(185,28,28,0.16), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 10% 90%, rgba(227,178,60,0.10), transparent 60%),
+      var(--ink);
+  }
+  .hero::before{
+    content:'';
+    position:absolute; inset:0;
+    background-image:
+      repeating-linear-gradient(90deg, transparent, transparent 79px, rgba(242,237,228,0.025) 80px);
+    pointer-events:none;
+  }
+  .hero-grid{
+    display:grid;
+    grid-template-columns:1.15fr 0.85fr;
+    gap:60px;
+    align-items:center;
+  }
+  .hero-copy .eyebrow{margin-bottom:22px; display:block;}
+  .hero h1{
+    font-size:clamp(52px, 7vw, 92px);
+    font-weight:600;
+    line-height:0.98;
+    letter-spacing:-0.01em;
+  }
+  .hero h1 em{
+    font-style:italic;
+    font-weight:300;
+    color:var(--gold);
+  }
+  .hero p.lede{
+    margin-top:26px;
+    max-width:440px;
+    font-size:17px;
+    line-height:1.7;
+    color:var(--cream-dim);
+  }
+  .hero-actions{
+    margin-top:40px;
+    display:flex; gap:16px; flex-wrap:wrap;
+  }
+  .btn{
+    display:inline-flex; align-items:center; gap:10px;
+    padding:15px 28px;
+    font-size:13px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    border-radius:var(--radius);
+    transition:transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  }
+  .btn-primary{
+    background:var(--red);
+    color:var(--cream);
+    border:1px solid var(--red);
+  }
+  .btn-primary:hover{background:var(--red-deep); transform:translateY(-2px);}
+  .btn-ghost{
+    border:1px solid var(--hair);
+    color:var(--cream);
+  }
+  .btn-ghost:hover{border-color:var(--gold); color:var(--gold); transform:translateY(-2px);}
+
+  .seal-wrap{
+    position:relative;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .seal-wrap svg{
+    width:min(360px, 90%);
+    height:auto;
+    filter:drop-shadow(0 30px 60px rgba(185,28,28,0.25));
+    animation:seal-in 1.1s cubic-bezier(.2,.9,.25,1) both;
+  }
+  @keyframes seal-in{
+    from{opacity:0; transform:scale(0.85) rotate(-8deg);}
+    to{opacity:1; transform:scale(1) rotate(0deg);}
+  }
+  .seal-ring{
+    animation:rotate-slow 60s linear infinite;
+    transform-origin:200px 200px;
+  }
+  @keyframes rotate-slow{to{transform:rotate(360deg);}}
+
+  .scroll-cue{
+    position:absolute; bottom:34px; left:32px;
+    display:flex; align-items:center; gap:10px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.2em;
+    text-transform:uppercase;
+    color:var(--cream-dim);
+  }
+  .scroll-cue .line{width:36px; height:1px; background:var(--cream-dim);}
+
+  /* ---------- MARQUEE STRIP ---------- */
+  .strip{
+    border-top:1px solid var(--hair);
+    border-bottom:1px solid var(--hair);
+    overflow:hidden;
+    background:var(--ink-2);
+  }
+  .strip-track{
+    display:flex;
+    white-space:nowrap;
+    animation:scroll-x 32s linear infinite;
+    width:max-content;
+  }
+  .strip-track span{
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-weight:300;
+    font-size:20px;
+    color:var(--cream-dim);
+    padding:20px 40px;
+    display:flex; align-items:center; gap:40px;
+  }
+  .strip-track span::after{
+    content:'✶';
+    font-style:normal;
+    color:var(--gold);
+    font-size:13px;
+  }
+  @keyframes scroll-x{
+    from{transform:translateX(0);}
+    to{transform:translateX(-50%);}
+  }
+
+  /* ---------- SECTION SHARED ---------- */
+  section{padding:130px 0;}
+  .section-head{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    gap:40px; margin-bottom:70px;
+    border-bottom:1px solid var(--hair);
+    padding-bottom:36px;
+  }
+  .section-head h2{
+    font-size:clamp(34px, 4vw, 52px);
+    font-weight:600;
+    line-height:1.05;
+    margin-top:14px;
+  }
+  .section-head .sub{
+    max-width:320px;
+    color:var(--cream-dim);
+    font-size:15px;
+    line-height:1.7;
+    text-align:right;
+  }
+
+  /* ---------- PHILOSOPHY ---------- */
+  .philosophy{
+    display:grid;
+    grid-template-columns:0.9fr 1.1fr;
+    gap:70px;
+  }
+  .philosophy-num{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:var(--gold-dim);
+    letter-spacing:0.1em;
+  }
+  .philosophy blockquote{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-style:italic;
+    font-size:clamp(24px, 2.6vw, 32px);
+    line-height:1.45;
+    color:var(--cream);
+  }
+  .philosophy blockquote .accent{color:var(--gold);}
+  .phil-stats{
+    margin-top:48px;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:28px;
+    border-top:1px solid var(--hair);
+    padding-top:32px;
+  }
+  .phil-stats .num{
+    font-family:'Fraunces', serif;
+    font-size:34px;
+    color:var(--gold);
+  }
+  .phil-stats .label{
+    font-size:12px;
+    color:var(--cream-dim);
+    letter-spacing:0.04em;
+    margin-top:6px;
+  }
+  .phil-body p{
+    color:var(--cream-dim);
+    line-height:1.85;
+    font-size:15.5px;
+  }
+  .phil-body p + p{margin-top:20px;}
+
+  /* ---------- MENU ---------- */
+  .menu-nav{
+    display:flex; gap:10px; flex-wrap:wrap;
+    margin-bottom:56px;
+  }
+  .menu-nav button{
+    background:transparent;
+    border:1px solid var(--hair);
+    color:var(--cream-dim);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    padding:10px 20px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:all 0.25s ease;
+  }
+  .menu-nav button.active, .menu-nav button:hover{
+    border-color:var(--gold);
+    color:var(--gold);
+  }
+
+  .menu-category{margin-bottom:74px;}
+  .menu-category:last-child{margin-bottom:0;}
+  .cat-title{
+    display:flex; align-items:baseline; gap:18px;
+    margin-bottom:36px;
+  }
+  .cat-title h3{
+    font-family:'Fraunces', serif;
+    font-size:28px;
+    font-weight:600;
+    color:var(--gold);
+  }
+  .cat-title .rule{flex:1; height:1px; background:var(--hair);}
+  .cat-title .tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--cream-dim);
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+  }
+
+  .dish{
+    display:grid;
+    grid-template-columns:auto 1fr auto;
+    gap:24px;
+    align-items:baseline;
+    padding:22px 0;
+    border-bottom:1px solid var(--hair);
+    opacity:0;
+    transform:translateY(14px);
+    transition:opacity 0.6s ease, transform 0.6s ease;
+  }
+  .dish.in{opacity:1; transform:translateY(0);}
+  .dish:last-child{border-bottom:none;}
+  .dish-index{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--red);
+    padding-top:4px;
+  }
+  .dish-name{
+    font-family:'Fraunces', serif;
+    font-size:20px;
+    font-weight:500;
+    color:var(--cream);
+  }
+  .dish-desc{
+    font-size:13.5px;
+    color:var(--cream-dim);
+    margin-top:6px;
+    line-height:1.6;
+    max-width:520px;
+  }
+  .dish-price{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:16px;
+    color:var(--gold);
+    white-space:nowrap;
+  }
+
+  /* ---------- DELIVERY ---------- */
+  .delivery{
+    background:var(--ink-2);
+    border-top:1px solid var(--hair);
+    border-bottom:1px solid var(--hair);
+  }
+  .delivery-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:60px;
+    align-items:center;
+  }
+  .delivery-badge{
+    display:inline-flex; align-items:center; gap:10px;
+    border:1px solid var(--red);
+    color:var(--red);
+    padding:8px 16px;
+    border-radius:999px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    margin-bottom:24px;
+  }
+  .delivery-badge .dot{
+    width:7px; height:7px; border-radius:50%;
+    background:var(--red);
+    animation:pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{opacity:1;} 50%{opacity:0.3;}
+  }
+  .delivery h2{
+    font-size:clamp(32px,4vw,46px);
+    font-weight:600;
+    line-height:1.1;
+  }
+  .delivery p{
+    margin-top:20px;
+    color:var(--cream-dim);
+    line-height:1.8;
+    max-width:440px;
+    font-size:15.5px;
+  }
+  .delivery-list{
+    margin-top:34px;
+    display:flex; flex-direction:column; gap:16px;
+  }
+  .delivery-list li{
+    list-style:none;
+    display:flex; align-items:center; gap:14px;
+    font-size:14.5px;
+    color:var(--cream);
+  }
+  .delivery-list .icon{
+    width:26px; height:26px;
+    border:1px solid var(--gold-dim);
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--gold);
+    font-size:12px;
+    flex-shrink:0;
+  }
+  .call-card{
+    border:1px solid var(--hair);
+    padding:44px;
+    background:var(--ink);
+    position:relative;
+  }
+  .call-card::before{
+    content:'';
+    position:absolute; top:0; left:0; width:56px; height:3px;
+    background:linear-gradient(90deg, var(--red), var(--gold));
+  }
+  .call-card .eyebrow{margin-bottom:18px;}
+  .call-number{
+    font-family:'Fraunces', serif;
+    font-size:clamp(30px, 3.4vw, 42px);
+    font-weight:600;
+    color:var(--cream);
+    letter-spacing:0.01em;
+    display:block;
+    margin:6px 0 26px;
+  }
+  .call-number:hover{color:var(--gold);}
+  .call-hours{
+    font-size:13.5px;
+    color:var(--cream-dim);
+    line-height:1.9;
+    border-top:1px solid var(--hair);
+    padding-top:22px;
+  }
+  .call-hours strong{color:var(--cream); font-weight:500;}
+
+  /* ---------- FOOTER ---------- */
+  footer{padding:80px 0 40px;}
+  .footer-top{
+    display:grid;
+    grid-template-columns:1.3fr 1fr 1fr 1fr;
+    gap:50px;
+    padding-bottom:60px;
+    border-bottom:1px solid var(--hair);
+  }
+  .footer-brand{
+    display:flex; align-items:center; gap:12px;
+    font-family:'Fraunces', serif;
+    font-size:22px;
+    font-weight:600;
+    margin-bottom:16px;
+  }
+  .footer-brand svg{width:34px; height:34px;}
+  footer p.tag{
+    color:var(--cream-dim);
+    font-size:14px;
+    line-height:1.7;
+    max-width:280px;
+  }
+  .footer-col h4{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.15em;
+    text-transform:uppercase;
+    color:var(--gold);
+    margin-bottom:20px;
+  }
+  .footer-col a, .footer-col p{
+    display:block;
+    color:var(--cream-dim);
+    font-size:14px;
+    line-height:2.1;
+    transition:color 0.2s ease;
+  }
+  .footer-col a:hover{color:var(--cream);}
+  .footer-bottom{
+    display:flex; justify-content:space-between; align-items:center;
+    padding-top:30px;
+    font-size:12.5px;
+    color:var(--cream-dim);
+    flex-wrap:wrap;
+    gap:14px;
+  }
+
+  @media (max-width:860px){
+    .hero-grid{grid-template-columns:1fr; text-align:left;}
+    .seal-wrap{order:-1; margin-bottom:20px;}
+    .seal-wrap svg{width:180px;}
+    .nav-links{display:none;}
+    .section-head{flex-direction:column; align-items:flex-start;}
+    .section-head .sub{text-align:left;}
+    .philosophy{grid-template-columns:1fr;}
+    .phil-stats{grid-template-columns:1fr 1fr;}
+    .delivery-grid{grid-template-columns:1fr;}
+    .dish{grid-template-columns:auto 1fr; row-gap:6px;}
+    .dish-price{grid-column:2; }
+    .footer-top{grid-template-columns:1fr 1fr; row-gap:40px;}
+  }
+</style>
+</head>
+<body>
+
+<header id="siteHeader">
+  <nav class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="30" cy="30" r="29" fill="#B91C1C"/>
+        <circle cx="30" cy="30" r="29" stroke="#E3B23C" stroke-width="1.4"/>
+        <circle cx="30" cy="30" r="24" stroke="#E3B23C" stroke-width="0.6" opacity="0.6"/>
+        <text x="30" y="37" text-anchor="middle" font-family="Fraunces, serif" font-size="19" font-weight="600" fill="#F2EDE4">BFC</text>
+      </svg>
+      BFC
+    </div>
+    <div class="nav-links">
+      <a href="#philosophy">Philosophy</a>
+      <a href="#menu">Menu</a>
+      <a href="#delivery">Delivery</a>
+      <a href="#contact">Contact</a>
+    </div>
+    <a class="nav-call" href="tel:324524601">Call — 324 524 601</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <span class="eyebrow">Fine Seafood House</span>
+      <h1 class="display">Lobster.<br>Caviar.<br><em>Tuna, done rare.</em></h1>
+      <p class="lede">BFC is a seafood table built around four things worth doing properly: whole lobster, single-origin caviar, bluefin tuna, and the day's catch. No shortcuts, no filler menu.</p>
+      <div class="hero-actions">
+        <a href="#menu" class="btn btn-primary">View the menu</a>
+        <a href="tel:324524601" class="btn btn-ghost">Order delivery — 324 524 601</a>
+      </div>
+    </div>
+    <div class="seal-wrap">
+      <svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="200" cy="200" r="192" fill="#B91C1C"/>
+        <g class="seal-ring">
+          <circle cx="200" cy="200" r="170" fill="none" stroke="#E3B23C" stroke-width="2"/>
+          <circle cx="200" cy="200" r="152" fill="none" stroke="#E3B23C" stroke-width="1" stroke-dasharray="2 6"/>
+        </g>
+        <text x="200" y="180" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="4" fill="#E3B23C">LOBSTER · CAVIAR</text>
+        <text x="200" y="240" text-anchor="middle" font-family="Fraunces, serif" font-weight="700" font-size="90" fill="#F2EDE4">BFC</text>
+        <text x="200" y="270" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="4" fill="#E3B23C">TUNA · SEAFOOD</text>
+      </svg>
+    </div>
+  </div>
+  <div class="scroll-cue"><span class="line"></span> SCROLL</div>
+</section>
+
+<div class="strip">
+  <div class="strip-track">
+    <span>Whole Grilled Lobster</span>
+    <span>Oscietra Caviar</span>
+    <span>Bluefin Tuna Tartare</span>
+    <span>Chilled Seafood Tower</span>
+    <span>Home Delivery Available</span>
+    <span>Whole Grilled Lobster</span>
+    <span>Oscietra Caviar</span>
+    <span>Bluefin Tuna Tartare</span>
+    <span>Chilled Seafood Tower</span>
+    <span>Home Delivery Available</span>
+  </div>
+</div>
+
+<section id="philosophy">
+  <div class="wrap philosophy">
+    <div>
+      <span class="philosophy-num mono">01 / PHILOSOPHY</span>
+      <blockquote style="margin-top:18px;">"We don't cook a long menu. We cook <span class="accent">four things</span> better than anyone else on the street."</blockquote>
+      <div class="phil-stats">
+        <div><div class="num display">4</div><div class="label mono">Core ingredients</div></div>
+        <div><div class="num display">AM</div><div class="label mono">Daily market buy</div></div>
+        <div><div class="num display">0</div><div class="label mono">Frozen substitutes</div></div>
+      </div>
+    </div>
+    <div class="phil-body">
+      <p>BFC opened with one rule: if it isn't lobster, caviar, tuna, or the day's fresh catch, it doesn't belong on the table. That discipline is the whole point — every dish gets the attention a twelve-page menu can't afford to give.</p>
+      <p>Lobsters arrive live and are cooked to order. Caviar is served the traditional way, cold and unfussed. Tuna is cut fresh each morning, never previously frozen. It's a short menu because the ingredients earned it.</p>
+      <p>Dine in at our dining room, or have the same kitchen delivered straight to your door — the short menu travels just as well as it plates.</p>
+    </div>
+  </div>
+</section>
+
+<section id="menu">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">02 / The Menu</span>
+        <h2 class="display">Four kitchens,<br>one table.</h2>
+      </div>
+      <p class="sub">Prices in PKR. All seafood sourced daily; lobster and catch of the day are market-priced when supply runs light.</p>
+    </div>
+
+    <div class="menu-nav">
+      <button class="active" data-filter="all">All</button>
+      <button data-filter="lobster">Lobster</button>
+      <button data-filter="caviar">Caviar</button>
+      <button data-filter="tuna">Tuna</button>
+      <button data-filter="seafood">Seafood</button>
+    </div>
+
+    <div class="menu-category" data-cat="lobster">
+      <div class="cat-title"><h3 class="display">Lobster</h3><div class="rule"></div><span class="tag">01</span></div>
+
+      <div class="dish"><span class="dish-index">L1</span><div><div class="dish-name">Whole Grilled Lobster</div><div class="dish-desc">Charcoal-grilled whole, finished with brown butter and lemon.</div></div><span class="dish-price">Rs 8,900</span></div>
+
+      <div class="dish"><span class="dish-index">L2</span><div><div class="dish-name">Lobster Thermidor</div><div class="dish-desc">Classic mustard-cream reduction, gratinéed shell, gruyère crust.</div></div><span class="dish-price">Rs 9,400</span></div>
+
+      <div class="dish"><span class="dish-index">L3</span><div><div class="dish-name">Butter-Poached Lobster Tail</div><div class="dish-desc">Slow-poached in clarified butter, saffron beurre blanc.</div></div><span class="dish-price">Rs 7,200</span></div>
+    </div>
+
+    <div class="menu-category" data-cat="caviar">
+      <div class="cat-title"><h3 class="display">Caviar</h3><div class="rule"></div><span class="tag">02</span></div>
+
+      <div class="dish"><span class="dish-index">C1</span><div><div class="dish-name">Oscietra Caviar Service</div><div class="dish-desc">30g, served over ice with mother-of-pearl spoon, blinis, crème fraîche.</div></div><span class="dish-price">Rs 22,500</span></div>
+
+      <div class="dish"><span class="dish-index">C2</span><div><div class="dish-name">Caviar &amp; Blini</div><div class="dish-desc">Buckwheat blinis, whipped crème fraîche, chive, 10g caviar.</div></div><span class="dish-price">Rs 6,800</span></div>
+
+      <div class="dish"><span class="dish-index">C3</span><div><div class="dish-name">Caviar Butter Toast</div><div class="dish-desc">Brioche toast, cultured butter, shaved egg, 5g caviar.</div></div><span class="dish-price">Rs 3,900</span></div>
+    </div>
+
+    <div class="menu-category" data-cat="tuna">
+      <div class="cat-title"><h3 class="display">Tuna</h3><div class="rule"></div><span class="tag">03</span></div>
+
+      <div class="dish"><span class="dish-index">T1</span><div><div class="dish-name">Bluefin Tuna Tartare</div><div class="dish-desc">Hand-cut, sesame oil, soy, shallot, crisp wonton.</div></div><span class="dish-price">Rs 4,600</span></div>
+
+      <div class="dish"><span class="dish-index">T2</span><div><div class="dish-name">Seared Tuna Loin</div><div class="dish-desc">Black pepper crust, seared rare, ponzu, pickled ginger.</div></div><span class="dish-price">Rs 5,800</span></div>
+
+      <div class="dish"><span class="dish-index">T3</span><div><div class="dish-name">Tuna Sashimi Selection</div><div class="dish-desc">Otoro, chutoro, akami — three cuts, wasabi, tamari.</div></div><span class="dish-price">Rs 7,500</span></div>
+    </div>
+
+    <div class="menu-category" data-cat="seafood">
+      <div class="cat-title"><h3 class="display">Seafood</h3><div class="rule"></div><span class="tag">04</span></div>
+
+      <div class="dish"><span class="dish-index">S1</span><div><div class="dish-name">Chilled Seafood Tower</div><div class="dish-desc">Lobster, prawns, oysters, tuna, crab claw — serves two.</div></div><span class="dish-price">Rs 14,900</span></div>
+
+      <div class="dish"><span class="dish-index">S2</span><div><div class="dish-name">Grilled King Prawns</div><div class="dish-desc">Garlic-chili butter, charred lime, sea salt.</div></div><span class="dish-price">Rs 4,200</span></div>
+
+      <div class="dish"><span class="dish-index">S3</span><div><div class="dish-name">Catch of the Day</div><div class="dish-desc">Whole fish, market pick, choice of grilled or pan-seared.</div></div><span class="dish-price">Market</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="delivery" class="delivery">
+  <div class="wrap delivery-grid">
+    <div>
+      <span class="delivery-badge"><span class="dot"></span> Home delivery available</span>
+      <h2 class="display">Same kitchen,<br>your table.</h2>
+      <p>Everything on the menu is available for delivery, packed to arrive exactly as it left the pass — lobster and catch of the day are prepared to order, so give us a short lead time.</p>
+      <ul class="delivery-list">
+        <li><span class="icon">✓</span> Call to order — 324 524 601</li>
+        <li><span class="icon">✓</span> Insulated, spill-proof packaging</li>
+        <li><span class="icon">✓</span> Live-cooked lobster, no reheats</li>
+        <li><span class="icon">✓</span> Cash and card on delivery</li>
+      </ul>
+    </div>
+    <div class="call-card" id="contact">
+      <span class="eyebrow">Order or reserve</span>
+      <a class="call-number" href="tel:324524601">324 524 601</a>
+      <div class="call-hours">
+        <strong>Dine-in</strong> — 12:00 PM – 11:30 PM, daily<br>
+        <strong>Delivery window</strong> — 12:30 PM – 11:00 PM<br>
+        <strong>Reservations</strong> — recommended for parties of 4+
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <div class="footer-brand">
+          <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="30" cy="30" r="29" fill="#B91C1C"/>
+            <circle cx="30" cy="30" r="29" stroke="#E3B23C" stroke-width="1.4"/>
+            <text x="30" y="37" text-anchor="middle" font-family="Fraunces, serif" font-size="19" font-weight="600" fill="#F2EDE4">BFC</text>
+          </svg>
+          BFC
+        </div>
+        <p class="tag">A seafood table built around lobster, caviar, tuna, and the day's fresh catch. Dine in or delivered.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Menu</h4>
+        <a href="#menu">Lobster</a>
+        <a href="#menu">Caviar</a>
+        <a href="#menu">Tuna</a>
+        <a href="#menu">Seafood</a>
+      </div>
+      <div class="footer-col">
+        <h4>Visit</h4>
+        <p>Dine-in — 12:00 PM – 11:30 PM</p>
+        <p>Delivery — 12:30 PM – 11:00 PM</p>
+      </div>
+      <div class="footer-col">
+        <h4>Contact</h4>
+        <a href="tel:324524601">324 524 601</a>
+        <p>Home delivery available</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 BFC Seafood House. All rights reserved.</span>
+      <span class="mono">LOBSTER · CAVIAR · TUNA · SEAFOOD</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Header scroll state
+  const header = document.getElementById('siteHeader');
+  window.addEventListener('scroll', () => {
+    header.classList.toggle('scrolled', window.scrollY > 40);
+  });
+
+  // Reveal dishes on scroll
+  const dishes = document.querySelectorAll('.dish');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
+  }, { threshold: 0.15 });
+  dishes.forEach(d => io.observe(d));
+
+  // Menu category filter
+  const buttons = document.querySelectorAll('.menu-nav button');
+  const categories = document.querySelectorAll('.menu-category');
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      buttons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const filter = btn.dataset.filter;
+      categories.forEach(cat => {
+        cat.style.display = (filter === 'all' || cat.dataset.cat === filter) ? '' : 'none';
+      });
+    });
+  });
+
+  // Reduced motion respect
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll('.seal-ring, .strip-track, .call-number').forEach(el => {
+      el.style.animation = 'none';
+    });
+    dishes.forEach(d => d.classList.add('in'));
+  }
+</script>
+
+</body>
+</html>
